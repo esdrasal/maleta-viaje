@@ -27,6 +27,7 @@ const DEFAULT_STATE = {
   categories: DEFAULT_CATEGORIES,
   calzoncillosPacked: 0,
   calcetinesPacked: 0,
+  reservation: '',
 }
 
 function loadLocal() {
@@ -44,10 +45,14 @@ export default function App() {
   const [syncing, setSyncing] = useState(false)
   const [authError, setAuthError] = useState(null)
 
+  const [editingReservation, setEditingReservation] = useState(false)
+  const reservationRef = useRef(null)
+
   const [days, setDays] = useState(DEFAULT_STATE.days)
   const [categories, setCategories] = useState(DEFAULT_STATE.categories)
   const [calzoncillosPacked, setCalzoncillosPacked] = useState(0)
   const [calcetinesPacked, setCalcetinesPacked] = useState(0)
+  const [reservation, setReservation] = useState('')
   const [dataReady, setDataReady] = useState(false)
 
   const [editingItem, setEditingItem] = useState(null)
@@ -82,6 +87,7 @@ export default function App() {
         setCategories(s.categories)
         setCalzoncillosPacked(s.calzoncillosPacked ?? 0)
         setCalcetinesPacked(s.calcetinesPacked ?? 0)
+        setReservation(s.reservation ?? '')
         setDataReady(true)
       }
     })
@@ -99,6 +105,7 @@ export default function App() {
         setCategories(d.categories ?? DEFAULT_CATEGORIES)
         setCalzoncillosPacked(d.calzoncillosPacked ?? 0)
         setCalcetinesPacked(d.calcetinesPacked ?? 0)
+        setReservation(d.reservation ?? '')
       } else {
         const local = loadLocal()
         const s = local ?? DEFAULT_STATE
@@ -126,12 +133,14 @@ export default function App() {
       categories,
       calzoncillosPacked,
       calcetinesPacked,
+      reservation,
       ...patch,
     }
     if ('days' in patch) setDays(patch.days)
     if ('categories' in patch) setCategories(patch.categories)
     if ('calzoncillosPacked' in patch) setCalzoncillosPacked(patch.calzoncillosPacked)
     if ('calcetinesPacked' in patch) setCalcetinesPacked(patch.calcetinesPacked)
+    if ('reservation' in patch) setReservation(patch.reservation)
     saveState(next)
   }
 
@@ -304,6 +313,25 @@ export default function App() {
             <span className="days-num">{days}</span>
             <button onClick={() => updateState({ days: days + 1 })}>+</button>
           </div>
+        </div>
+
+        <div className="reservation-row" onClick={() => { setEditingReservation(true); setTimeout(() => reservationRef.current?.focus(), 50) }}>
+          <span className="reservation-label">✈ Reserva</span>
+          {editingReservation ? (
+            <input
+              ref={reservationRef}
+              className="reservation-input"
+              value={reservation}
+              placeholder="Ej: ABC123"
+              onChange={e => updateState({ reservation: e.target.value.toUpperCase() })}
+              onBlur={() => setEditingReservation(false)}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur() }}
+            />
+          ) : (
+            <span className={`reservation-value${!reservation ? ' reservation-empty' : ''}`}>
+              {reservation || 'Agregar número de reserva'}
+            </span>
+          )}
         </div>
 
         <div className="progress-bar-wrap">

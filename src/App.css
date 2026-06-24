@@ -217,6 +217,52 @@ body {
   color: var(--accent-light);
 }
 
+.reservation-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface2);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  min-height: 42px;
+}
+
+.reservation-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.reservation-value {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent-light);
+  flex: 1;
+}
+
+.reservation-empty {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.reservation-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent-light);
+  width: 100%;
+}
+
 .progress-bar-wrap {
   height: 6px;
   background: var(--surface2);
