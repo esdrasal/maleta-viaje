@@ -17,7 +17,8 @@ export default defineConfig({
         background_color: '#1a1a2e',
         display: 'standalone',
         orientation: 'portrait',
-        start_url: '/',
+        start_url: '/maleta-viaje/',
+        scope: '/maleta-viaje/',
         icons: [
           {
             src: 'pwa-192.png',
