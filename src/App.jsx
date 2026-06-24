@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 import { doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { auth, db, googleProvider } from './firebase'
@@ -37,6 +38,8 @@ function loadLocal() {
 }
 
 export default function App() {
+  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
+
   const [user, setUser] = useState(undefined)
   const [syncing, setSyncing] = useState(false)
   const [authError, setAuthError] = useState(null)
@@ -469,6 +472,13 @@ export default function App() {
             <button className="btn-full btn-danger" onClick={restoreDefaults}>🗑 Restaurar lista original</button>
             <button className="btn-full btn-ghost" onClick={() => setConfirmReset(false)}>Cancelar</button>
           </div>
+        </div>
+      )}
+
+      {needRefresh && (
+        <div className="update-banner">
+          <span>Nueva versión disponible</span>
+          <button onClick={() => updateServiceWorker(true)}>Actualizar</button>
         </div>
       )}
     </div>
