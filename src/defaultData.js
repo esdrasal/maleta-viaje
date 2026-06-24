@@ -1,18 +1,40 @@
 let nextId = 1
 const id = () => nextId++
 
+function item(name, extraChips = []) {
+  return {
+    id: id(),
+    name,
+    chips: [...extraChips.map(k => ({ key: k, done: false })), { key: 'listo', done: false }],
+  }
+}
+
+export const CHIP_LABELS = {
+  comprado: 'comprado',
+  lavado: 'lavado',
+  listo: 'listo',
+}
+
+export const CHIP_COLORS = {
+  comprado: '#e07b30',
+  lavado: '#3a8fc7',
+  listo: '#4caf82',
+}
+
+export const AVAILABLE_CHIPS = ['comprado', 'lavado']
+
 export const DEFAULT_CATEGORIES = [
   {
     id: 'pantalones',
     name: 'Pantalones',
     calculated: false,
     items: [
-      { id: id(), name: 'Jeans negro', packed: false },
-      { id: id(), name: 'Casual negro nuevo', packed: false },
-      { id: id(), name: 'Casual negro viejo', packed: false },
-      { id: id(), name: 'Casual azul negro', packed: false },
-      { id: id(), name: 'Casual beige', packed: false },
-      { id: id(), name: 'Bluejean', packed: false },
+      item('Jeans negro'),
+      item('Casual negro nuevo'),
+      item('Casual negro viejo'),
+      item('Casual azul negro'),
+      item('Casual beige'),
+      item('Bluejean'),
     ],
   },
   {
@@ -20,10 +42,10 @@ export const DEFAULT_CATEGORIES = [
     name: 'Camisas / Camisetas',
     calculated: false,
     items: [
-      { id: id(), name: 'Camisa ocre', packed: false },
-      { id: id(), name: 'Camiseta polo azul negra', packed: false },
-      { id: id(), name: 'Camiseta tipo polo roja', packed: false },
-      { id: id(), name: 'Camiseta Calvin Klein', packed: false },
+      item('Camisa ocre'),
+      item('Camiseta polo azul negra'),
+      item('Camiseta tipo polo roja'),
+      item('Camiseta Calvin Klein'),
     ],
   },
   {
@@ -31,8 +53,8 @@ export const DEFAULT_CATEGORIES = [
     name: 'Ropa Especial',
     calculated: false,
     items: [
-      { id: id(), name: 'Calzoneta para piscina / playa', packed: false },
-      { id: id(), name: 'Short para dormir', packed: false },
+      item('Calzoneta para piscina / playa'),
+      item('Short para dormir'),
     ],
   },
   {
@@ -40,9 +62,9 @@ export const DEFAULT_CATEGORIES = [
     name: 'Zapatos',
     calculated: false,
     items: [
-      { id: id(), name: 'Crocs (comprar)', packed: false },
-      { id: id(), name: 'Zapatos casuales', packed: false },
-      { id: id(), name: 'Zapatos tenis negros (lavarlos)', packed: false },
+      item('Crocs', ['comprado']),
+      item('Zapatos casuales'),
+      item('Zapatos tenis negros', ['lavado']),
     ],
   },
   {
@@ -62,12 +84,12 @@ export const DEFAULT_CATEGORIES = [
     name: 'Implementos de Aseo',
     calculated: false,
     items: [
-      { id: id(), name: 'Gelatina', packed: false },
-      { id: id(), name: 'Jabón', packed: false },
-      { id: id(), name: 'Shampoo', packed: false },
-      { id: id(), name: 'Peine', packed: false },
-      { id: id(), name: 'Pasta dental', packed: false },
-      { id: id(), name: 'Cepillo dental', packed: false },
+      item('Gelatina'),
+      item('Jabón'),
+      item('Shampoo'),
+      item('Peine'),
+      item('Pasta dental'),
+      item('Cepillo dental'),
     ],
   },
 ]

@@ -1,12 +1,18 @@
 import { useState, useEffect, useRef } from 'react'
-import { DEFAULT_CATEGORIES, ICONS } from './defaultData'
+import { DEFAULT_CATEGORIES, ICONS, CHIP_LABELS, CHIP_COLORS, AVAILABLE_CHIPS } from './defaultData'
 import './App.css'
 
-const STORAGE_KEY = 'maleta_v1'
+const STORAGE_KEY = 'maleta_v2'
 let _nextId = 1000
 
-function uid() {
-  return ++_nextId
+function uid() { return ++_nextId }
+
+function newItem(name) {
+  return { id: uid(), name, chips: [{ key: 'listo', done: false }] }
+}
+
+function isItemDone(item) {
+  return item.chips.every(c => c.done)
 }
 
 function load() {
@@ -30,12 +36,15 @@ export default function App() {
   const [categories, setCategories] = useState(() => load()?.categories ?? DEFAULT_CATEGORIES)
   const [calzoncillosPacked, setCalzoncillosPacked] = useState(() => load()?.calzoncillosPacked ?? 0)
   const [calcetinesPacked, setCalcetinesPacked] = useState(() => load()?.calcetinesPacked ?? 0)
+
   const [editingItem, setEditingItem] = useState(null)
   const [addingTo, setAddingTo] = useState(null)
   const [newItemName, setNewItemName] = useState('')
   const [newCatName, setNewCatName] = useState('')
   const [showAddCat, setShowAddCat] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [chipSheet, setChipSheet] = useState(null)
+
   const editRef = useRef(null)
   const addRef = useRef(null)
 
@@ -53,21 +62,25 @@ export default function App() {
     if (addingTo !== null && addRef.current) addRef.current.focus()
   }, [addingTo])
 
-  function toggleItem(catId, itemId) {
+  function toggleChip(catId, itemId, chipKey) {
     setCategories(cats =>
       cats.map(c =>
-        c.id === catId
-          ? { ...c, items: c.items.map(i => i.id === itemId ? { ...i, packed: !i.packed } : i) }
-          : c
+        c.id !== catId ? c : {
+          ...c,
+          items: c.items.map(i =>
+            i.id !== itemId ? i : {
+              ...i,
+              chips: i.chips.map(ch => ch.key === chipKey ? { ...ch, done: !ch.done } : ch),
+            }
+          ),
+        }
       )
     )
   }
 
   function deleteItem(catId, itemId) {
     setCategories(cats =>
-      cats.map(c =>
-        c.id === catId ? { ...c, items: c.items.filter(i => i.id !== itemId) } : c
-      )
+      cats.map(c => c.id === catId ? { ...c, items: c.items.filter(i => i.id !== itemId) } : c)
     )
   }
 
@@ -85,9 +98,7 @@ export default function App() {
     const name = newItemName.trim()
     if (!name) { setAddingTo(null); return }
     setCategories(cats =>
-      cats.map(c =>
-        c.id === catId ? { ...c, items: [...c.items, { id: uid(), name, packed: false }] } : c
-      )
+      cats.map(c => c.id === catId ? { ...c, items: [...c.items, newItem(name)] } : c)
     )
     setNewItemName('')
     setAddingTo(null)
@@ -100,14 +111,39 @@ export default function App() {
   function addCategory() {
     const name = newCatName.trim()
     if (!name) { setShowAddCat(false); return }
-    const newId = 'cat_' + uid()
-    setCategories(cats => [...cats, { id: newId, name, calculated: false, items: [] }])
+    setCategories(cats => [...cats, { id: 'cat_' + uid(), name, calculated: false, items: [] }])
     setNewCatName('')
     setShowAddCat(false)
   }
 
+  function toggleItemChipConfig(catId, itemId, chipKey) {
+    setCategories(cats =>
+      cats.map(c =>
+        c.id !== catId ? c : {
+          ...c,
+          items: c.items.map(i => {
+            if (i.id !== itemId) return i
+            const has = i.chips.some(ch => ch.key === chipKey)
+            let chips
+            if (has) {
+              chips = i.chips.filter(ch => ch.key !== chipKey)
+            } else {
+              const listo = i.chips.find(ch => ch.key === 'listo')
+              const rest = i.chips.filter(ch => ch.key !== 'listo')
+              chips = [...rest, { key: chipKey, done: false }, listo]
+            }
+            return { ...i, chips }
+          }),
+        }
+      )
+    )
+  }
+
   function reset() {
-    setCategories(cats => cats.map(c => ({ ...c, items: c.items.map(i => ({ ...i, packed: false })) })))
+    setCategories(cats => cats.map(c => ({
+      ...c,
+      items: c.items.map(i => ({ ...i, chips: i.chips.map(ch => ({ ...ch, done: false })) })),
+    })))
     setCalzoncillosPacked(0)
     setCalcetinesPacked(0)
     setConfirmReset(false)
@@ -123,15 +159,19 @@ export default function App() {
 
   const regularItems = categories.flatMap(c => c.calculated ? [] : c.items)
   const totalItems = regularItems.length + units * 2
-  const packedItems = regularItems.filter(i => i.packed).length + calzoncillosPacked + calcetinesPacked
+  const packedItems = regularItems.filter(isItemDone).length + calzoncillosPacked + calcetinesPacked
   const progress = totalItems === 0 ? 0 : Math.round((packedItems / totalItems) * 100)
+
+  const chipSheetData = chipSheet
+    ? categories.flatMap(c => c.items).find(i => i.id === chipSheet.itemId)
+    : null
 
   return (
     <div className="app">
       <header className="app-header">
         <div className="header-top">
           <h1>✈️ Maleta</h1>
-          <button className="btn-reset-icon" onClick={() => setConfirmReset(true)} title="Opciones de reset">↺</button>
+          <button className="btn-reset-icon" onClick={() => setConfirmReset(true)}>↺</button>
         </div>
 
         <div className="days-row">
@@ -146,7 +186,7 @@ export default function App() {
         <div className="progress-bar-wrap">
           <div className="progress-bar" style={{ width: `${progress}%` }} />
         </div>
-        <div className="progress-label">{packedItems} / {totalItems} empacados &mdash; {progress}%</div>
+        <div className="progress-label">{packedItems} / {totalItems} listos &mdash; {progress}%</div>
       </header>
 
       <main className="app-body">
@@ -155,11 +195,7 @@ export default function App() {
             <div className="cat-header">
               <span className="cat-icon">{ICONS[cat.id] ?? '📦'}</span>
               <h2>{cat.name}</h2>
-              <button
-                className="btn-icon btn-danger"
-                onClick={() => deleteCategory(cat.id)}
-                title="Eliminar categoría"
-              >✕</button>
+              <button className="btn-icon btn-danger" onClick={() => deleteCategory(cat.id)}>✕</button>
             </div>
 
             {cat.calculated ? (
@@ -168,59 +204,78 @@ export default function App() {
                   {days} días + {Math.floor(days / 3)} extra = <strong>{units}</strong>
                 </span>
                 <div className="counter">
-                  <button
-                    onClick={() => cat.id === 'calzoncillos'
+                  <button onClick={() =>
+                    cat.id === 'calzoncillos'
                       ? setCalzoncillosPacked(p => Math.max(0, p - 1))
-                      : setCalcetinesPacked(p => Math.max(0, p - 1))}
-                  >−</button>
+                      : setCalcetinesPacked(p => Math.max(0, p - 1))
+                  }>−</button>
                   <span className={
                     (cat.id === 'calzoncillos' ? calzoncillosPacked : calcetinesPacked) >= units
                       ? 'counter-num done' : 'counter-num'
                   }>
                     {cat.id === 'calzoncillos' ? calzoncillosPacked : calcetinesPacked} / {units}
                   </span>
-                  <button
-                    onClick={() => cat.id === 'calzoncillos'
+                  <button onClick={() =>
+                    cat.id === 'calzoncillos'
                       ? setCalzoncillosPacked(p => Math.min(units, p + 1))
-                      : setCalcetinesPacked(p => Math.min(units, p + 1))}
-                  >+</button>
+                      : setCalcetinesPacked(p => Math.min(units, p + 1))
+                  }>+</button>
                 </div>
               </div>
             ) : (
               <>
                 <ul className="items-list">
-                  {cat.items.map(item => (
-                    <li key={item.id} className={item.packed ? 'item packed' : 'item'}>
-                      <label className="item-label">
-                        <input
-                          type="checkbox"
-                          checked={item.packed}
-                          onChange={() => toggleItem(cat.id, item.id)}
-                        />
-                        {editingItem === item.id ? (
-                          <input
-                            ref={editRef}
-                            className="item-edit-input"
-                            defaultValue={item.name}
-                            onBlur={e => { renameItem(cat.id, item.id, e.target.value || item.name); setEditingItem(null) }}
-                            onKeyDown={e => {
-                              if (e.key === 'Enter') e.target.blur()
-                              if (e.key === 'Escape') setEditingItem(null)
-                            }}
-                          />
-                        ) : (
-                          <span
-                            className="item-name"
-                            onDoubleClick={() => setEditingItem(item.id)}
-                          >{item.name}</span>
-                        )}
-                      </label>
-                      <button
-                        className="btn-icon btn-danger"
-                        onClick={() => deleteItem(cat.id, item.id)}
-                      >✕</button>
-                    </li>
-                  ))}
+                  {cat.items.map(item => {
+                    const done = isItemDone(item)
+                    return (
+                      <li key={item.id} className={done ? 'item done' : 'item'}>
+                        <div className="item-main">
+                          {editingItem === item.id ? (
+                            <input
+                              ref={editRef}
+                              className="item-edit-input"
+                              defaultValue={item.name}
+                              onBlur={e => { renameItem(cat.id, item.id, e.target.value || item.name); setEditingItem(null) }}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') e.target.blur()
+                                if (e.key === 'Escape') setEditingItem(null)
+                              }}
+                            />
+                          ) : (
+                            <span
+                              className="item-name"
+                              onDoubleClick={() => setEditingItem(item.id)}
+                            >{item.name}</span>
+                          )}
+
+                          <div className="item-actions">
+                            <button
+                              className="btn-icon btn-config"
+                              onClick={() => setChipSheet({ itemId: item.id, catId: cat.id })}
+                              title="Configurar pasos"
+                            >⚙</button>
+                            <button
+                              className="btn-icon btn-danger"
+                              onClick={() => deleteItem(cat.id, item.id)}
+                            >✕</button>
+                          </div>
+                        </div>
+
+                        <div className="chips-row">
+                          {item.chips.map(chip => (
+                            <button
+                              key={chip.key}
+                              className={`chip${chip.done ? ' chip-done' : ''}`}
+                              style={chip.done ? { background: CHIP_COLORS[chip.key], borderColor: CHIP_COLORS[chip.key] } : { borderColor: CHIP_COLORS[chip.key], color: CHIP_COLORS[chip.key] }}
+                              onClick={() => toggleChip(cat.id, item.id, chip.key)}
+                            >
+                              {chip.done ? '✓ ' : ''}{CHIP_LABELS[chip.key]}
+                            </button>
+                          ))}
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ul>
 
                 {addingTo === cat.id ? (
@@ -267,6 +322,29 @@ export default function App() {
           <button className="btn-add-cat" onClick={() => setShowAddCat(true)}>+ Nueva categoría</button>
         )}
       </main>
+
+      {chipSheet && chipSheetData && (
+        <div className="modal-overlay" onClick={() => setChipSheet(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <h3>{chipSheetData.name}</h3>
+            <p className="modal-sub">Pasos antes de "listo"</p>
+            {AVAILABLE_CHIPS.map(key => {
+              const active = chipSheetData.chips.some(ch => ch.key === key)
+              return (
+                <button
+                  key={key}
+                  className={`btn-full chip-toggle${active ? ' active' : ''}`}
+                  style={active ? { borderColor: CHIP_COLORS[key], color: CHIP_COLORS[key] } : {}}
+                  onClick={() => toggleItemChipConfig(chipSheet.catId, chipSheet.itemId, key)}
+                >
+                  {active ? '✓ ' : '+ '}{CHIP_LABELS[key]}
+                </button>
+              )
+            })}
+            <button className="btn-full btn-ghost" onClick={() => setChipSheet(null)}>Cerrar</button>
+          </div>
+        </div>
+      )}
 
       {confirmReset && (
         <div className="modal-overlay" onClick={() => setConfirmReset(false)}>
